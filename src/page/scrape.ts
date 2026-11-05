@@ -21,17 +21,60 @@ export function parsePoints(text: string): { score: number; max: number } | null
   return { score, max };
 }
 
+const LOOSE_POINTS = /(-?\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/;
+
+// Strict parse first; then tolerate extra text such as "18 / 20 (90%)".
+function readScore(card: Element): { score: number; max: number } | null {
+  for (const selector of [".task-score .points", ".points", ".task-score"]) {
+    const text = clean(card.querySelector(selector)?.textContent);
+    if (!text) continue;
+    const strict = parsePoints(text);
+    if (strict) return strict;
+    const match = text.match(LOOSE_POINTS);
+    if (match) {
+      const score = toNumber(match[1] ?? "");
+      const max = toNumber(match[2] ?? "");
+      if (Number.isFinite(score) && Number.isFinite(max) && max > 0) return { score, max };
+    }
+  }
+  return null;
+}
+
+function readTitle(card: Element): string {
+  return clean(
+    card.querySelector(".title a")?.textContent ??
+      card.querySelector(".title")?.textContent ??
+      card.querySelector('a[href*="/core_tasks/"]')?.textContent,
+  );
+}
+
+// Finds task cards. Old markup first; otherwise anchor on the score element and
+// climb to the nearest ancestor that links to a task page.
+function findCards(root: ParentNode): Element[] {
+  const legacy = [...root.querySelectorAll(".fusion-card-item.short-assignment")];
+  if (legacy.length > 0) return legacy;
+  const found = new Set<Element>();
+  for (const score of root.querySelectorAll(".points")) {
+    let el: Element | null = score.parentElement;
+    while (el && !el.querySelector('a[href*="core_tasks/"]')) el = el.parentElement;
+    if (el) found.add(el);
+  }
+  return [...found];
+}
+
 export function scrapeTasks(root: ParentNode): ScrapedTasks {
   const tasks: ScrapedTask[] = [];
   let ungraded = 0;
-  for (const card of root.querySelectorAll(".fusion-card-item.short-assignment")) {
-    const title = clean(card.querySelector(".title a")?.textContent ?? card.querySelector(".title")?.textContent);
-    const points = parsePoints(clean(card.querySelector(".task-score .points")?.textContent));
+  for (const card of findCards(root)) {
+    const title = readTitle(card);
+    const points = readScore(card);
     if (!points) {
       ungraded++;
       continue;
     }
-    const labels = [...card.querySelectorAll(".label-and-due .label")].map((el) => clean(el.textContent)).filter(Boolean);
+    let labelEls = [...card.querySelectorAll(".label-and-due .label")];
+    if (labelEls.length === 0) labelEls = [...card.querySelectorAll(".label")];
+    const labels = labelEls.map((el) => clean(el.textContent)).filter(Boolean);
     const type = labels.find((label) => TYPE_LABEL.test(label)) ?? null;
     const category = labels[1] ?? labels[0] ?? UNCATEGORISED;
     tasks.push({ title, type, category, labels, score: points.score, max: points.max });

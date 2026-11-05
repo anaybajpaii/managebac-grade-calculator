@@ -106,9 +106,10 @@ async function refresh(): Promise<void> {
   const [settings, { timezone, tone, mode }] = await Promise.all([loadSettings(store, classId), loadGlobal(store)]);
   const info = scrapeClassInfo(document);
   const { tasks, ungraded } = scrapeTasks(document);
+    console.debug(TAG, "scraped", { graded: tasks.length, ungraded, cards: document.querySelectorAll(".fusion-card-item").length });
   const pageWeights = scrapeWeights(document);
   const view = buildView({ tasks, ungraded, info, settings, boundaries, timezone, pageWeights, appearance: { tone, mode } });
-  overlay ??= mountOverlay(document, store, FEEDBACK_URL === "" ? { onSave, onReset } : { onSave, onReset, onFeedback });
+  overlay ??= mountOverlay(document, store, FEEDBACK_URL === "https://formspree.io/f/xbggrwoy" ? { onSave, onReset } : { onSave, onReset, onFeedback });
   overlay.update(view);
 }
 
