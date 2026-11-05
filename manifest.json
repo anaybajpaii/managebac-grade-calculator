@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Grade Calculator for ManageBac",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Predicts your IB grade (1-7) on your ManageBac tasks page using official IB boundaries. Estimates only. Settings stay local.",
   "permissions": [
     "storage"
