@@ -2,6 +2,7 @@ export interface KeyValueStore {
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown): Promise<void>;
   remove(key: string): Promise<void>;
+  list(prefix: string): Promise<Record<string, unknown>>;
 }
 
 export function createChromeStore(area: chrome.storage.StorageArea = chrome.storage.local): KeyValueStore {
@@ -15,6 +16,14 @@ export function createChromeStore(area: chrome.storage.StorageArea = chrome.stor
     },
     async remove(key) {
       await area.remove(key);
+    },
+    async list(prefix) {
+      const all = await area.get(null);
+      const result: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(all)) {
+        if (key.startsWith(prefix)) result[key] = value;
+      }
+      return result;
     },
   };
 }
@@ -30,6 +39,13 @@ export function createMemoryStore(): KeyValueStore {
     },
     async remove(key) {
       data.delete(key);
+    },
+    async list(prefix) {
+      const result: Record<string, unknown> = {};
+      for (const [key, value] of data) {
+        if (key.startsWith(prefix)) result[key] = structuredClone(value);
+      }
+      return result;
     },
   };
 }
