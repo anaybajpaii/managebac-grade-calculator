@@ -1,11 +1,23 @@
 {
   "manifest_version": 3,
   "name": "Grade Calculator for ManageBac",
-  "version": "1.0.1",
-  "description": "Predicts your IB grade (1-7) on your ManageBac tasks page using official IB boundaries. Estimates only. Settings stay local.",
+  "version": "1.1.0",
+  "description": "Predicts your IB grade (1-7) on ManageBac with official IB boundaries, plus a hub of all your classes. Estimates only.",
   "permissions": [
     "storage"
   ],
+  "action": {
+    "default_title": "Grade Hub",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": [
