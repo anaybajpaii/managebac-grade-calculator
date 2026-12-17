@@ -3,12 +3,15 @@ import { sendFeedback } from "../feedback";
 import boundariesRaw from "../../data/boundaries-m26.json";
 import type { BoundariesFile } from "../engine/types";
 import { scrapeClassInfo, scrapeTasks, scrapeWeights } from "../page/scrape";
+import { INTRO_KEY, isIntroSeen, markIntroSeen } from "../hub/intro";
 import { classIdFromUrl } from "../storage/class-id";
 import { loadGlobal, saveGlobal } from "../storage/global";
 import { loadSettings, resetSettings, saveSettings } from "../storage/settings";
+import { saveSnapshot, snapshotFromView } from "../storage/snapshots";
 import { createChromeStore } from "../storage/store";
 import type { EditorSave } from "../ui/editor-form";
 import type { FeedbackPayload } from "../ui/feedback-panel";
+import { mountHubNotice, type HubNotice } from "../ui/hub-notice";
 import { mountOverlay, type Overlay } from "../ui/overlay";
 import { buildView } from "../ui/view-model";
 
@@ -19,6 +22,8 @@ const WINDOW_EVENTS = ["popstate", "pageshow"];
 const boundaries = boundariesRaw as unknown as BoundariesFile;
 const store = createChromeStore();
 let overlay: Overlay | null = null;
+let notice: HubNotice | null = null;
+let noticeChecked = false;
 let timer: number | undefined;
 
 function currentClassId(): string | null {
@@ -70,6 +75,32 @@ function shutDown(): void {
   for (const name of WINDOW_EVENTS) window.removeEventListener(name, schedule);
   overlay?.destroy();
   overlay = null;
+  closeNotice();
+  try {
+    chrome.storage.onChanged.removeListener(onStorageChange);
+  } catch {
+    return;
+  }
+}
+
+function closeNotice(): void {
+  notice?.destroy();
+  notice = null;
+}
+
+function onStorageChange(changes: Record<string, chrome.storage.StorageChange>, area: string): void {
+  if (area === "local" && changes[INTRO_KEY]?.newValue === true) closeNotice();
+}
+
+async function showNoticeOnce(): Promise<void> {
+  if (noticeChecked || extensionIsGone()) return;
+  noticeChecked = true;
+  if (await isIntroSeen(store)) return;
+  const { tone, mode } = await loadGlobal(store);
+  notice = mountHubNotice(document, { tone, mode }, () => {
+    closeNotice();
+    markIntroSeen(store).catch((error) => console.error(TAG, error));
+  });
 }
 
 let fontRequested = false;
@@ -98,6 +129,7 @@ async function refresh(): Promise<void> {
     shutDown();
     return;
   }
+  notice?.attach();
   const classId = classIdFromUrl(location.href);
   if (!classId || !location.pathname.endsWith("/core_tasks")) {
     overlay?.update(null);
@@ -106,11 +138,12 @@ async function refresh(): Promise<void> {
   const [settings, { timezone, tone, mode }] = await Promise.all([loadSettings(store, classId), loadGlobal(store)]);
   const info = scrapeClassInfo(document);
   const { tasks, ungraded } = scrapeTasks(document);
-    console.debug(TAG, "scraped", { graded: tasks.length, ungraded, cards: document.querySelectorAll(".fusion-card-item").length });
+  console.debug(TAG, "scraped", { graded: tasks.length, ungraded, cards: document.querySelectorAll(".fusion-card-item").length });
   const pageWeights = scrapeWeights(document);
   const view = buildView({ tasks, ungraded, info, settings, boundaries, timezone, pageWeights, appearance: { tone, mode } });
   overlay ??= mountOverlay(document, store, FEEDBACK_URL === "https://formspree.io/f/xbggrwoy" ? { onSave, onReset } : { onSave, onReset, onFeedback });
   overlay.update(view);
+  await saveSnapshot(store, snapshotFromView(view, classId, location.origin + location.pathname, Date.now()));
 }
 
 function schedule(): void {
@@ -124,6 +157,8 @@ function schedule(): void {
 }
 
 installFont().catch(() => undefined);
+showNoticeOnce().catch((error) => console.error(TAG, error));
+chrome.storage.onChanged.addListener(onStorageChange);
 const observer = new MutationObserver(schedule);
 schedule();
 observer.observe(document.documentElement, { childList: true, subtree: true });
