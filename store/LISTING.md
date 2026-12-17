@@ -7,7 +7,7 @@ Fill these in on the Chrome Web Store developer dashboard.
 **Name** (from the manifest): Grade Calculator for ManageBac
 
 **Summary** (max 132 characters, comes from the manifest):
-Predicts your IB grade (1-7) on your ManageBac tasks page using official IB boundaries. Estimates only. Settings stay local.
+Predicts your IB grade (1-7) on ManageBac with official IB boundaries, plus a hub of all your classes. Estimates only.
 
 **Category:** Education (or Productivity)
 
@@ -24,13 +24,14 @@ WHAT IT DOES
 - Reads the category weights shown on the ManageBac page, or lets you set your own for each class.
 - Lets you decide whether formative tasks count, and with what weight.
 - Shows the grade boundaries in use, and how many percent you are from the next grade.
+- Grade Hub: click the toolbar icon to see all your classes in one place, with each grade, weighted percentage, how far you are from the next grade, and your total out of 42. It updates each time you open a class's Tasks page.
 - "What if" planner: add several tasks you expect, in different categories, and see the new overall grade. Leave a score blank to find out what you would need to reach a target grade.
 - Option to use your own grade boundaries.
 - Colour themes and light or dark mode.
 - Settings are saved separately for every class.
 
 PRIVATE BY DESIGN
-Your scores are read in your browser and never leave it. Settings are stored locally. There is no tracking, no ads and no account. The only thing ever sent is feedback you choose to write and send yourself.
+Your scores are read in your browser and never leave it. Settings and the Grade Hub summaries are stored locally. There is no tracking, no ads and no account. The only thing ever sent is feedback you choose to write and send yourself.
 
 PLEASE NOTE
 - This is an estimate, not an official grade. Your teacher and the IB decide your real grades.
@@ -41,11 +42,12 @@ Found a wrong grade or a bug? Use the "feedback" link inside the panel.
 
 ## Privacy tab
 
-**Single purpose:** Show a predicted IB grade on the user's ManageBac class tasks page, calculated from the scores and category weights displayed there.
+**Single purpose:** Show a predicted IB grade on the user's ManageBac class tasks page, calculated from the scores and category weights displayed there, and list the predicted grades of the classes the user has opened in a toolbar popup.
 
 **Permission justifications**
 - Host access to `https://*.managebac.com/*`: the extension is a content script that draws the grade panel on ManageBac tasks pages and reads the scores and categories shown on those pages. It does not run on any other site.
-- `storage`: saves the user's per-class weights, subject and level choices, and appearance settings in local extension storage.
+- `storage`: saves the user's per-class weights, subject and level choices, appearance settings, and the per-class grade summaries shown in the Grade Hub, in local extension storage.
+- No new permission is needed for the toolbar popup, the background service worker (it only sets the "NEW" badge on the icon) or the on-page notice.
 
 **Remote code:** No. All code is bundled in the extension.
 
@@ -63,7 +65,7 @@ Found a wrong grade or a bug? Use the "feedback" link inside the panel.
 
 ## Test instructions (for the review team)
 
-The extension only appears on a ManageBac class "Tasks" page (`https://<school>.managebac.com/student/classes/<id>/core_tasks`) and needs a student login that a reviewer will not have. To help: describe it as "requires a ManageBac student account; screenshots show the panel on a sample page". If the reviewers ask for a way to test, offer a short screen recording.
+The extension only appears on a ManageBac class "Tasks" page (`https://<school>.managebac.com/student/classes/<id>/core_tasks`) and needs a student login that a reviewer will not have. To see the Grade Hub, open the toolbar icon after loading a class tasks page. To help: describe it as "requires a ManageBac student account; screenshots show the panel on a sample page". If the reviewers ask for a way to test, offer a short screen recording.
 
 ## Graphics
 
